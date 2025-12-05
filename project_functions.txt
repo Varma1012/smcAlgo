@@ -1,0 +1,61 @@
+
+=== .\algorithm.py ===
+trading_signal(df)
+
+=== .\app.py ===
+run_algorithm(symbol, trader_type)
+option_chain_live()
+index()
+
+=== .\chart.py ===
+create_bokeh_chart(df, timeframe_label)
+update_signals(p, signals_df, x_axis)
+
+=== .\connection.py ===
+get_broker_auth()
+__init__(self, broker_auth)
+login(self)
+get_session(self)
+__init__(self, api_key, secret_key)
+create_session(self)
+__init__(self, api_key, secret_key)
+create_session(self)
+
+=== .\data.py ===
+__init__(self, breeze_client, session_mgr)
+get_historical(self, symbol, interval, count)
+get_ltp(self, symbol)
+
+=== .\indicators.py ===
+ema(df, period, column)
+rsi(df, period, column)
+macd(df, fast, slow, signal, column)
+atr(df, period)
+vwap(df)
+volume_profile(df, bins)
+volume_footprint(df, period)
+implied_volatility(option_price, underlying_price, strike, ttm, r, option_type)
+volatility_skew(iv_data)
+open_interest(df)
+bs_price(sigma)
+
+=== .\newsfetch.py ===
+__init__(self, api_key)
+_get_index_change(self, symbol)
+fetch_global(self)
+
+=== .\optionchain.py ===
+calculate_greeks(spot, strike, days, rate, iv, option_type)
+fetch_option_chain(symbol)
+greek_filter(symbol)
+
+=== .\order_manager.py ===
+__init__(self, breeze_client, session_mgr, market_data, trader_type, file_path)
+_get_ltp(self, symbol)
+_select_option_for_side(self, index_symbol, side)
+place_order(self, symbol, side, qty, entry_price, stop_loss, take_profit)
+close_position(self, trade_row, reason)
+_check_open_positions_and_close(self)
+monitor_positions(self, sleep_seconds)
+start_monitor(self, sleep_seconds)
+stop_monitor(self)

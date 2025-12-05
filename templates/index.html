@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Trading Dashboard</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <!-- Bokeh -->
+    <link rel="stylesheet" href="https://cdn.bokeh.org/bokeh/release/bokeh-3.8.1.min.css">
+    <script src="https://cdn.bokeh.org/bokeh/release/bokeh-3.8.1.min.js"></script>
+
+    <style>
+        th.sortable:hover {
+            cursor: pointer;
+            background: #e7e7e7;
+        }
+        #trader_type {
+            appearance: auto !important;
+            -webkit-appearance: auto !important;
+            -moz-appearance: auto !important;
+        }
+        .btn-group .btn.active {
+             background-color: #0d6efd !important; 
+             border-color: #0d6efd !important;
+        }
+        .active-tab {
+            background-color: #0d6efd !important;
+            color: white !important;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container mt-4">
+
+    <h2>Trading Dashboard - {{symbol}}</h2>
+    
+    <!-- FORM -->
+    <form method="POST" class="mb-4">
+        <div class="row">
+            <div class="col-md-4">
+                <label>Broker</label>
+                <input type="text" name="broker" class="form-control" value="icici" required>
+            </div>
+            <div class="col-md-4">
+                <label>Symbol</label>
+                <input type="text" name="symbol" class="form-control" value="{{symbol}}" required>
+            </div>
+
+            <div class="col-md-4">
+                <label>Trader Type</label>
+                <select name="trader_type" class="form-control" id="trader_type" onchange="togglePassword()">
+                    <option value="paper" {% if session.trader_type=='paper' %}selected{% endif %}>Paper Trade</option>
+                    <option value="real" {% if session.trader_type=='real' %}selected{% endif %}>Real Trade</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label>No of Lots</label>
+                <input type="number" 
+                    name="no_of_lots" 
+                    class="form-control" 
+                    value="1" 
+                    min="1" 
+                    max="50" 
+                    id="no_of_lots">
+
+                <small id="lots_error" style="color:red; display:none;">Maximum 50 lots allowed.</small>
+
+                <script>
+                const lotsInput = document.getElementById("no_of_lots");
+                const errorMsg = document.getElementById("lots_error");
+
+                lotsInput.addEventListener("input", () => {
+                    let val = parseInt(lotsInput.value) || 0;
+                    if (val > 50) {
+                        errorMsg.style.display = "inline";
+                        lotsInput.value = 50;  // automatically reset to max
+                    } else {
+                        errorMsg.style.display = "none";
+                    }
+                });
+                </script>
+            </div>
+
+            
+            <div class="col-md-4" id="password_div" style="display:none;">
+                <label>Password (for real trading)</label>
+                <input type="password" name="password" class="form-control">
+            </div>
+        </div>
+        <button class="btn btn-primary mt-3">Start / Update</button>
+    </form>
+
+    <!-- PORTFOLIO SUMMARY -->
+    <h3>Portfolio Summary</h3>
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card p-3">
+                <h5>Current Balance</h5>
+                <h3 id="balance">Loading...</h3>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card p-3">
+                <h5>Total P/L</h5>
+                <h3 id="pl">Loading...</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtering -->
+    <div class="card p-3 mb-3">
+        <h5>Filters</h5>
+        <div class="row">
+            <div class="col-md-4">
+                <label>Symbol</label>
+                <input type="text" id="filter_symbol" class="form-control">
+            </div>
+
+            <div class="col-md-4">
+                <label>Side</label>
+                <select class="form-control" id="filter_side">
+                    <option value="">All</option>
+                    <option value="BUY">BUY</option>
+                    <option value="SELL">SELL</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label>&nbsp;</label><br>
+                <button class="btn btn-secondary" onclick="applyFilters()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRADE NAVIGATION -->
+    <div class="btn-group mb-3" id="tradeTabs">
+    <button class="btn btn-dark active-tab" data-btn onclick="showSection('open_trades', this)">Open Trades</button>
+    <button class="btn btn-dark" data-btn onclick="showSection('all_trades', this)">All Trades</button>
+    <button class="btn btn-dark" data-btn onclick="showSection('closed_trades', this)">Closed Trades</button>
+    </div>
+
+    <!-- OPEN TRADES -->
+    <div id="open_trades" style="display:block;">
+        <h3>Open Trades</h3>
+        <table class="table table-bordered" id="table_open">
+            <thead class="table-warning">
+            <tr>
+                <th>ID</th>
+                <th>Enter Time</th>
+                <th>Symbol</th>
+                <th>Type</th>
+                <th>Expiry</th>
+                <th>Strike price</th>
+                <th>Trade type</th>
+                <th>Lot</th>
+                <th>Qty</th>
+                <th>Enter Price</th>
+                <th>Enter Value</th>
+                <th>Status</th>
+                <th>MTM</th>
+                <th>Exit</th>
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody id="open_trades_body"></tbody>
+        </table>
+    </div>
+
+
+    <!-- ALL TRADES TABLE -->
+    <div id="all_trades" style="display:none;">
+        <h3>All Trades</h3>
+        <table class="table table-bordered" id="table_all">
+            <thead class="table-dark">
+            <tr>
+                <th class="sortable" onclick="sortTable('table_all',0)">ID</th>
+                <th>Enter Time</th>
+                <th class="sortable" onclick="sortTable('table_all',1)">Symbol</th>
+                <th class="sortable" onclick="sortTable('table_all',2)">Type</th>
+                <th>Strike Price</th>
+                <th class="sortable" onclick="sortTable('table_all',2)">Trade type</th>
+                <th>Lot</th>
+                <th>Qty</th>
+                <th>Enter Price</th>
+                <th>Enter Value</th>
+                <th class="sortable" onclick="sortTable('table_all',6)">Status</th>
+                <th>Exit Time</th>
+                <th>Exit Price</th>
+                <th>Exit Value</th>
+                <th>P/L</th>
+                <th>Exit</th>
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody id="all_trades_body"></tbody>
+        </table>
+    </div>
+
+    
+    <!-- CLOSED TRADES -->
+    <div id="closed_trades" style="display:none;">
+        <h3>Closed Trades</h3>
+        <table class="table table-bordered" id="table_closed">
+            <thead class="table-success">
+            <tr>
+                <th>ID</th>
+                <th>Enter Time</th>
+                <th>Symbol</th>
+                <th>Type</th>
+                <th>Expiry</th>
+                <th>Strike price</th>
+                <th>Trade type</th>
+                <th>Lot</th>
+                <th>Qty</th>
+                <th>Enter Price</th>
+                <th>Enter Value</th>
+                <th>Status</th>
+                <th>Exit Time</th>
+                <th>Exit Price</th>
+                <th>Exit Value</th>
+                <th>Exit</th>
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody id="closed_trades_body"></tbody>
+        </table>
+    </div>
+
+    <!-- Trade Details Modal -->
+    <div class="modal fade" id="tradeModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content p-3">
+                <h4>Trade Details</h4>
+                <pre id="tradeModalContent" style="white-space: pre-wrap;"></pre>
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+/* --------------------
+    PASSWORD TOGGLE
+-------------------- */
+function togglePassword() {
+    const type = document.getElementById("trader_type").value;
+    document.getElementById("password_div").style.display = type === "real" ? "block" : "none";
+}
+
+/* --------------------
+    SHOW TABLE SECTION
+-------------------- */
+function showSection(id) {
+    document.getElementById("open_trades").style.display = "none";
+    document.getElementById("all_trades").style.display = "none";
+    
+    document.getElementById("closed_trades").style.display = "none";
+
+    document.getElementById(id).style.display = "block";
+}
+
+/* --------------------
+    SORT ANY TABLE
+-------------------- */
+function sortTable(tableId, col) {
+    let table = document.getElementById(tableId);
+    let rows = Array.from(table.rows).slice(1);
+    let asc = table.getAttribute("sortdir") !== "asc";
+
+    rows.sort((a, b) => {
+        let v1 = a.cells[col].innerText;
+        let v2 = b.cells[col].innerText;
+
+        return asc ? v1.localeCompare(v2) : v2.localeCompare(v1);
+    });
+
+    rows.forEach(r => table.tBodies[0].appendChild(r));
+    table.setAttribute("sortdir", asc ? "asc" : "desc");
+}
+
+/* --------------------
+    FILTER TRADES
+-------------------- */
+function applyFilters() {
+    let sym = document.getElementById("filter_symbol").value.toUpperCase();
+    let side = document.getElementById("filter_side").value.toUpperCase();
+
+    let rows = document.querySelectorAll("#all_trades_body tr");
+
+    rows.forEach(row => {
+        let rSym = row.cells[1].innerText.toUpperCase();
+        let rSide = row.cells[2].innerText.toUpperCase();
+
+        row.style.display = (
+            (!sym || rSym.includes(sym)) &&
+            (!side || rSide === side)
+        ) ? "" : "none";
+    });
+}
+
+/* --------------------
+    SHOW TRADE DETAILS
+-------------------- */
+function showDetails(tradeObj) {
+    document.getElementById("tradeModalContent").innerText =
+        JSON.stringify(tradeObj, null, 4);
+    new bootstrap.Modal(document.getElementById("tradeModal")).show();
+}
+async function exitTrade(tradeId) {
+    try {
+        const resp = await fetch(`/api/exit_trade/${tradeId}`, {
+            method: "POST"
+        });
+
+        const result = await resp.json();
+        if (result.success) {
+            alert("Exit order placed successfully!");
+            refreshTrades();     // optional to auto reload UI
+        } else {
+            alert("Failed to exit trade: " + result.error);
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Error triggering exit!");
+    }
+}
+
+/* --------------------
+    LOAD TRADES + MTM
+-------------------- */
+let openTrades = [];
+function parseFullDetails(t) {
+    try {
+        // If already an object, return as is
+        if (typeof t.full_details === "object") return t.full_details;
+        // Otherwise parse JSON string
+        return JSON.parse(t.full_details);
+    } catch (err) {
+        console.warn("Failed to parse full_details for trade id", t.id);
+        return {};
+    }
+}
+
+
+function loadTrades() {
+
+    // ===== OPEN TRADES =====
+    fetch("/open-trades")
+     .then(r => r.json())
+     .then(api => {
+
+         openTrades = api.data || [];
+        
+         let html = "";
+
+         openTrades.forEach(t => {
+            // Parse full_details safely
+            let details = parseFullDetails(t);
+            html += `
+            <tr>
+                <td>${t.id}</td>
+                <td>${t.entry_time}</td>
+                <td>${t.symbol}</td>
+                <td>${details.right || '-'}</td>
+                <td>${t.expiry || '-'}</td>
+                <td>${t.strike_price || '-'}</td>
+                <td>${t.trade_type || t.side}</td>
+                <td>${t.qty}</td>
+                <td>${details.ltq || '-'}</td>
+                <td>${t.option_entry_price}</td>
+                <td>${t.entry_value || (t.option_entry_price * (details.ltq || 0)).toFixed(2)}</td>
+                <td>${t.status}</td>
+                
+                <td id="mtm_${t.id}">Loading...</td>
+                
+                <td>
+                    <button class="btn btn-sm btn-danger"
+                        onclick="exitTrade('${t.id}')">
+                        Exit
+                    </button>
+                </td>
+
+                <td>
+                    <button class="btn btn-sm btn-info"
+                        onclick='showDetails(${JSON.stringify(t)})'>
+                        View
+                    </button>
+                </td>
+            </tr>`;
+        });
+
+        document.getElementById("open_trades_body").innerHTML = html;
+    });
+
+
+
+    // ===== ALL TRADES =====
+    fetch("/trades")
+        .then(r => r.json())
+        .then(api => {
+
+            let trades = api.data || [];
+            let html = "";
+
+            trades.forEach(t => {
+                let details = parseFullDetails(t);
+                html += `
+                <tr>
+                    <td>${t.id}</td>
+                    <td>${t.entry_time}</td>
+                    <td>${t.symbol}</td>
+                    <td>${details.right || '-'}</td>
+                    <td>${t.strike_price || '-'}</td>
+                    <td>${t.trade_type || t.side}</td>
+                    <td>${t.qty}</td>
+                    <td>${details.ltq}</td>
+                    <td>${t.option_entry_price}</td>
+                    <td>${t.entry_value || (t.option_entry_price * details.ltq).toFixed(2)}</td>
+                    <td>${t.status}</td>
+                    <td>${t.exit_time}</td>
+                    <td>${t.exit_price || '-'}</td>
+                    <td>${t.exit_value || '-'}</td>
+                    <td>${t.p_l || 0}</td>
+
+                    <td>
+                        ${(t.status === 'OPEN')
+                            ? `<button class="btn btn-sm btn-danger" onclick="exitTrade('${t.id}')">Exit</button>`
+                            : '-'}
+                    </td>
+                    
+                    <td>
+                        <button class="btn btn-sm btn-info"
+                            onclick='showDetails(${JSON.stringify(t)})'>
+                            View
+                        </button>
+                    </td>
+                </tr>`;
+            });
+
+            document.getElementById("all_trades_body").innerHTML = html;
+        });
+
+
+    // ===== CLOSED TRADES =====
+    fetch("/closed-trades")
+        .then(r => r.json())
+        .then(api => {
+
+            let trades = api.data || [];
+            let html = "";
+
+            trades.forEach(t => {
+                let details=parseFullDetails(t);
+                html += `
+                <tr>
+                    <td>${t.id}</td>
+                    <td>${t.entry_time}</td>
+                    <td>${t.symbol}</td>
+                    <td>${details.right || '-'}</td>
+                    <td>${t.expiry || '-'}</td>
+                    <td>${t.strike_price || '-'}</td>
+                    <td>${t.trade_type || t.side}</td>
+                    <td>${t.qty}</td>
+                    <td>${details.ltq}</td>
+                    <td>${t.option_entry_price}</td>
+                    <td>${t.entry_value || (t.option_entry_price * details.ltq).toFixed(2)}</td>
+                    <td>${t.status}</td>
+                    <td>${t.exit_time}</td>
+                    <td>${t.exit_price || '-'}</td>
+                    <td>${t.exit_value || '-'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" disabled>
+                            Closed
+                        </button>
+                    </td>
+
+                    <td>
+                        <button class="btn btn-sm btn-info"
+                            onclick='showDetails(${JSON.stringify(t)})'>
+                            View
+                        </button>
+                    </td>
+                </tr>`;
+            });
+
+            document.getElementById("closed_trades_body").innerHTML = html;
+        });
+}
+
+/* --------------------
+    LIVE MTM UPDATE
+-------------------- */
+function updateMTM() {
+
+    openTrades.forEach(t => {
+
+        fetch(`/ltp/${t.symbol}`)
+            .then(r => r.json())
+            .then(l => {
+
+                if (!l.ltp || !t.entry_price) return;
+
+                let mtm = (l.ltp - t.entry_price) * t.qty;
+
+                let cell = document.getElementById(`mtm_${t.id}`);
+                if (cell) cell.innerText = mtm.toFixed(2);
+            })
+            .catch(err => console.log("LTP error", err));
+    });
+}
+
+/* --------------------
+    EXIT TRADE REQUEST
+-------------------- */
+function exitTrade(id) {
+
+    if (!confirm("Are you sure you want to exit this trade?")) return;
+
+    fetch(`/exit/${id}`, { method: "POST" })
+        .then(async r => {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+
+            return await r.json();
+        })
+        .then(res => {
+            alert(res.message || (res.success ? "Exit sent" : "Exit failed"));
+            loadTrades();
+        })
+        .catch(err => {
+            console.log("Exit error", err);
+            alert("Error while exiting trade!");
+        });
+}
+
+
+
+/* --------------------
+    LOAD P/L & BALANCE
+-------------------- */
+function loadPnL() {
+    fetch("/pnl")
+        .then(r => r.json())
+        .then(d => {
+            document.getElementById("balance").innerText = d.current_balance;
+            document.getElementById("pl").innerText = d.total_pl;
+        });
+}
+
+function showSection(sectionId, clickedBtn) {
+    // Hide all sections
+    document.querySelectorAll("#open_trades, #all_trades, #closed_trades").forEach(sec => {
+        sec.style.display = "none";
+    });
+
+    // Show selected
+    document.getElementById(sectionId).style.display = "block";
+
+    // Reset button active state
+    document.querySelectorAll("#tradeTabs button").forEach(btn => {
+        btn.classList.remove("active-tab");
+    });
+
+    // Set active for clicked button
+    clickedBtn.classList.add("active-tab");
+}
+
+// Refresh
+setInterval(loadTrades, 3000);
+setInterval(loadPnL, 3000);
+setInterval(updateMTM, 1000);
+
+loadTrades();
+loadPnL();
+updateMTM();
+
+</script>
+
+</body>
+</html>

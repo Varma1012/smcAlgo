@@ -1,0 +1,13 @@
+id,symbol,side,qty,entry_price,entry_time,order_value,entry_brokerage,net_entry_cost,option_token,option_entry_price,stop_loss,take_profit,exit_price,exit_time,exit_brokerage,p_l,remaining_balance,status,broker_response,instrument_type,expiry,strike_price,enter_value,exit_value,mtm,full_details
+4,NIFTY,BUY,1.0,26072.3,2025-12-02 12:42:57.538186,26072.3,1303.62,27375.92,NIFTY,2450.0,,,,,,,390529.84,OPEN,,,,,,,,
+5,NIFTY,BUY,1.0,26060.6,2025-12-02 12:47:46.011243,26060.6,1303.03,27363.63,NIFTY,2450.0,,,,,,,363166.21,OPEN,,,,,,,,
+6,NIFTY,BUY,1.0,26060.6,2025-12-02 12:51:28.021793,26060.6,1303.03,27363.63,NIFTY,2450.0,,,,,,,335802.58,OPEN,,,,,,,,
+7,NIFTY,BUY,1.0,26050.9,2025-12-02 12:52:30.335252,26050.9,1302.55,27353.44,NIFTY,2450.0,,,,,,,308449.13,OPEN,,,,,,,,
+8,NIFTY,BUY,1.0,26050.9,2025-12-02 12:52:32.899032,26050.9,1302.55,27353.44,NIFTY,2450.0,,,,,,,281095.68,OPEN,,,,,,,,
+9,NIFTY,BUY,1.0,26043.9,2025-12-02 12:57:16.506406,26043.9,1302.2,27346.1,NIFTY,2450.0,,,,,,,253749.59,OPEN,,,,,,,,
+10,NIFTY,BUY,1.0,26043.9,2025-12-02 12:57:17.189147,26043.9,1302.2,27346.1,NIFTY,2450.0,,,,,,,226403.49,OPEN,,,,,,,,
+11,NIFTY,BUY,1.0,26041.2,2025-12-02 13:03:05.720023,26041.2,1302.06,27343.26,NIFTY,2450.0,,,,,,,199060.23,OPEN,,,,,,,,
+12,NIFTY,BUY,1.0,26041.2,2025-12-02 13:03:06.831763,26041.2,1302.06,27343.26,NIFTY,2450.0,,,,,,,171716.97,OPEN,,,,,,,,
+2,NIFTY,BUY,1.0,26057.0,2025-12-02 15:32:34.779709,26057.0,1302.85,27359.85,NIFTY,2288.0,,,,,,,445299.52,OPEN,,,,,,,,
+3,NIFTY,BUY,1.0,26032.2,2025-12-02 15:37:36.269560,26032.2,1301.61,27333.81,NIFTY,2288.0,,,,,,,417965.71,OPEN,,,,,,,,
+1,NIFTY,BUY,1.0,25903.6,2025-12-03 11:28:56.251531,25903.6,12.95,25916.55,NIFTY,2353.7,,,,,,,474083.45,OPEN,,FUT,09-Dec-2025,23750.0,25903.6,,0.0,"{""exchange_code"": ""NFO"", ""product_type"": ""Options"", ""stock_code"": ""NIFTY"", ""expiry_date"": ""09-Dec-2025"", ""right"": ""Call"", ""strike_price"": 23750.0, ""ltp"": 2353.7, ""ltt"": ""02-Dec-2025 15:21:36"", ""best_bid_price"": 2187.65, ""best_bid_quantity"": ""75"", ""best_offer_price"": 2224.1, ""best_offer_quantity"": ""75"", ""open"": 0.0, ""high"": 0.0, ""low"": 0.0, ""previous_close"": 2351.85, ""ltp_percent_change"": 0.08, ""upper_circuit"": 2936.75, ""lower_circuit"": 1546.55, ""total_quantity_traded"": ""0"", ""spot_price"": ""25907.2"", ""ltq"": ""75"", ""open_interest"": 675.0, ""chnge_oi"": 0.0, ""total_buy_qty"": ""5550"", ""total_sell_qty"": ""6300"", ""delta"": 0.0, ""gamma"": 0.0, ""theta"": 0.0, ""vega"": 0, ""rho"": 0}"
