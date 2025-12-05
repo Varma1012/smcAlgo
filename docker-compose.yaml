@@ -1,0 +1,11 @@
+version: "3.9"
+
+services:
+  flaskapp:
+    build: .
+    container_name: flaskapp
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "5000:5000"
